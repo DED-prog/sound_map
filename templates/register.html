@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Карта тишины</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h1 class="auth-title">Регистрация</h1>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                                {% elif category == 'danger' %}<i class="fas fa-exclamation-circle"></i>
+                                {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" class="auth-form" id="registerForm">
+                    <div class="form-group">
+                        <label for="username"><i class="fas fa-user"></i> Имя пользователя</label>
+                        <input type="text" id="username" name="username" required
+                               class="auth-input" placeholder="Введите имя пользователя"
+                               minlength="3" maxlength="80">
+                        <div class="form-hint">От 3 до 80 символов (латинские буквы, цифры, символы)</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email"><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="email" name="email" required
+                               class="auth-input" placeholder="Введите ваш email">
+                        <div class="form-hint">На этот email будут приходить уведомления</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password"><i class="fas fa-lock"></i> Пароль</label>
+                        <input type="password" id="password" name="password" required
+                               class="auth-input" placeholder="Введите пароль"
+                               minlength="6">
+                        <div class="form-hint">Не менее 6 символов (рекомендуются буквы, цифры и специальные символы)</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirm_password"><i class="fas fa-lock"></i> Подтвердите пароль</label>
+                        <input type="password" id="confirm_password" name="confirm_password" required
+                               class="auth-input" placeholder="Повторите пароль">
+                        <div class="form-hint">Пароли должны совпадать</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="terms" required id="termsCheckbox">
+                            <span>Я согласен с <a href="{{ url_for('terms_of_service') }}" style="color: var(--primary); font-weight: 600;">условиями использования</a></span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-auth">
+                        <i class="fas fa-user-plus"></i> Зарегистрироваться
+                    </button>
+                </form>
+
+                <div class="auth-links">
+                    <p>Уже есть аккаунт? <a href="{{ url_for('login') }}" style="font-weight: 600;"><i class="fas fa-sign-in-alt"></i> Войти</a></p>
+                    <p><a href="{{ url_for('index') }}" style="color: var(--accent);"><i class="fas fa-arrow-left"></i> Вернуться на главную</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm_password').value;
+            const termsCheckbox = document.getElementById('termsCheckbox');
+
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert('Пароли не совпадают! Пожалуйста, проверьте введенные пароли.');
+                document.getElementById('confirm_password').focus();
+                return false;
+            }
+
+            if (!termsCheckbox.checked) {
+                e.preventDefault();
+                alert('Пожалуйста, согласитесь с условиями использования');
+                return false;
+            }
+
+            return true;
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Карта тишины - Найдите тихие места в городе</title>
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=7be7c896-98da-47dd-8a77-483dd401da03&lang=ru_RU" type="text/javascript"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🗺️ Карта тишины</h1>
+            <p class="subtitle">Найдите тихие места в городе для работы, отдыха или уединения</p>
+            <div class="header-actions">
+                {% if username %}
+                    <a href="{{ url_for('profile') }}" class="btn btn-secondary">
+                        <i class="fas fa-user"></i> Мой профиль
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-secondary">
+                        <i class="fas fa-sign-in-alt"></i> Войти
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('add_place') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Добавить место
+                </a>
+                <button onclick="getUserLocation()" class="btn btn-outline">
+                    <i class="fas fa-location-arrow"></i> Мое местоположение
+                </button>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="map-section">
+                <h2><i class="fas fa-map-marked-alt"></i> Карта тихих мест</h2>
+                <div id="map" class="map-container"></div>
+                <div class="map-legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #10b981;"></span>
+                        <span>🔇 Тихий (уровень 1)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #f59e0b;"></span>
+                        <span>🔉 Умеренный (уровень 2)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #ef4444;"></span>
+                        <span>🔊 Шумный (уровень 3)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filters-section">
+                <h2><i class="fas fa-filter"></i> Фильтры поиска</h2>
+                <div class="filters">
+                    <div class="filter-group">
+                        <label for="typeFilter"><i class="fas fa-tag"></i> Тип места:</label>
+                        <select id="typeFilter" class="filter-select">
+                            <option value="">Все типы</option>
+                            <option value="библиотека"><i class="fas fa-book"></i> Библиотека</option>
+                            <option value="кафе"><i class="fas fa-coffee"></i> Кафе</option>
+                            <option value="парк"><i class="fas fa-tree"></i> Парк/Сквер</option>
+                            <option value="коворкинг"><i class="fas fa-briefcase"></i> Коворкинг</option>
+                            <option value="музей"><i class="fas fa-landmark"></i> Музей/Галерея</option>
+                            <option value="церковь"><i class="fas fa-church"></i> Церковь/Храм</option>
+                            <option value="другое"><i class="fas fa-ellipsis-h"></i> Другое</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="noiseFilter"><i class="fas fa-volume-down"></i> Уровень шума:</label>
+                        <select id="noiseFilter" class="filter-select">
+                            <option value="">Любой уровень</option>
+                            <option value="1">🔇 Тихий</option>
+                            <option value="2">🔉 Умеренный</option>
+                            <option value="3">🔊 Шумный</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fas fa-star"></i> Особенности:</label>
+                        <div class="features-checkboxes">
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="wifi" onchange="filterPlaces()">
+                                <span>📶 Wi-Fi</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="розетки" onchange="filterPlaces()">
+                                <span>🔌 Розетки</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="туалет" onchange="filterPlaces()">
+                                <span>🚽 Туалет</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="ratingFilter">
+                            <i class="fas fa-chart-line"></i> Минимальный рейтинг: <span id="ratingValue">0%</span>
+                        </label>
+                        <div class="rating-slider-container">
+                            <input type="range" id="ratingFilter" min="0" max="100" value="0"
+                                   class="rating-slider" oninput="updateRatingValue(this.value)">
+                            <div class="slider-labels">
+                                <span>0%</span>
+                                <span>50%</span>
+                                <span>100%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="filter-buttons">
+                        <button onclick="applyFilters()" class="btn btn-primary">
+                            <i class="fas fa-check"></i> Применить фильтры
+                        </button>
+                        <button onclick="resetFilters()" class="btn btn-outline">
+                            <i class="fas fa-redo"></i> Сбросить все фильтры
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="places-section">
+                <h2>
+                    <i class="fas fa-map-marker-alt"></i> Найдено мест: <span id="placesCount" class="count-badge">0</span>
+                    <small id="filterInfo" class="filter-info"></small>
+                </h2>
+                <div id="placesList" class="places-list">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Загрузка тихих мест...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3><i class="fas fa-map"></i> Карта тишины</h3>
+                    <p>Находите самые тихие уголки вашего города для работы, отдыха или уединения</p>
+                    <p class="copyright">© 2026 Карта тишины | Социально значимый проект</p>
+                </div>
+
+                <div class="footer-section" id="leaderboard">
+                    <h3><i class="fas fa-trophy"></i> Таблица лидеров</h3>
+                    <div id="leaderboard-list">
+                        <div class="loading">Загрузка рейтинга...</div>
+                    </div>
+                </div>
+
+                <div class="footer-section">
+                    <h3><i class="fas fa-link"></i> Быстрые ссылки</h3>
+                    <a href="{{ url_for('add_place') }}" class="footer-link">
+                        <i class="fas fa-plus"></i> Добавить место
+                    </a>
+                    {% if username %}
+                        <a href="{{ url_for('profile') }}" class="footer-link">
+                            <i class="fas fa-user"></i> Мой профиль
+                        </a>
+                        <a href="{{ url_for('logout') }}" class="footer-link">
+                            <i class="fas fa-sign-out-alt"></i> Выйти
+                        </a>
+                        {% if is_admin %}
+                            <a href="{{ url_for('admin_panel') }}" class="footer-link admin-link">
+                                <i class="fas fa-shield-alt"></i> Админ-панель
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="footer-link">
+                            <i class="fas fa-sign-in-alt"></i> Войти
+                        </a>
+                        <a href="{{ url_for('register') }}" class="footer-link">
+                            <i class="fas fa-user-plus"></i> Регистрация
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('terms_of_service') }}" class="footer-link">
+                        <i class="fas fa-file-contract"></i> Условия использования
+                    </a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        const style = document.createElement('style');
+        style.textContent = `
+            .count-badge {
+                background: linear-gradient(45deg, var(--primary), var(--primary-dark));
+                padding: 8px 16px;
+                border-radius: 20px;
+                font-weight: bold;
+                margin-left: 10px;
+                box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            }
+
+            .filter-info {
+                margin-left: 15px;
+                color: var(--accent);
+                font-weight: normal;
+                font-size: 1.1rem;
+            }
+
+            .filter-buttons {
+                display: flex;
+                gap: 15px;
+                margin-top: 20px;
+            }
+
+            .filter-buttons .btn {
+                flex: 1;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

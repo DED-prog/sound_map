@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ place.name }} - Карта тишины</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>{{ place.name }}</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    ← Назад к карте
+                </a>
+                <a href="{{ url_for('add_place') }}" class="btn btn-primary">
+                    + Добавить свое место
+                </a>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="place-detail-card">
+                <div class="place-header">
+                    <div class="place-title">
+                        <h2>{{ place.name }}</h2>
+                        <div class="place-header-right">
+                            <span class="place-type">{{ place.place_type }}</span>
+                            <div class="rating-badge rating-{{ 'high' if place.calculate_rating() >= 80 else 'medium' if place.calculate_rating() >= 50 else 'low' }}">
+                                {{ place.calculate_rating() }}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="place-meta">
+                        <span class="added-by">Добавил: {{ place.added_by or 'Аноним' }}</span>
+                        <span class="added-date">{{ place.created_at.strftime('%d.%m.%Y') }}</span>
+                    </div>
+                </div>
+
+                <div class="noise-level-display noise-{{ place.noise_level }}">
+                    <div style="display: flex; align-items: center;">
+                        <span class="noise-icon">
+                            {% if place.noise_level == 1 %}🔇
+                            {% elif place.noise_level == 2 %}🔉
+                            {% else %}🔊{% endif %}
+                        </span>
+                        <div>
+                            <h3>
+                                {% if place.noise_level == 1 %}Тихий уровень
+                                {% elif place.noise_level == 2 %}Умеренный уровень
+                                {% else %}Шумный уровень{% endif %}
+                            </h3>
+                            <p>
+                                {% if place.noise_level == 1 %}Идеально для концентрации, работы и чтения
+                                {% elif place.noise_level == 2 %}Фоновая музыка или тихие разговоры
+                                {% else %}Оживленное место, могут быть громкие звуки{% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rating-section">
+                    <div class="rating-bar">
+                        <div class="rating-fill" style="width: {{ place.calculate_rating() }}%"></div>
+                    </div>
+                    <div class="rating-stats">
+                        <span>👍 {{ place.likes or 0 }}</span>
+                        <span>👎 {{ place.dislikes or 0 }}</span>
+                        <span class="total-votes">({{ (place.likes or 0) + (place.dislikes or 0) }} голосов)</span>
+                    </div>
+                </div>
+
+                {% if place.description %}
+                <div class="form-section">
+                    <h3>Описание</h3>
+                    <p style="font-size: 1.1rem; line-height: 1.6;">{{ place.description }}</p>
+                </div>
+                {% endif %}
+
+                {% if place.features %}
+                <div class="form-section">
+                    <h3>Особенности</h3>
+                    <div class="features-grid">
+                        {% set features_list = place.features.split(',') %}{% for feature in features_list %}
+                        <div class="feature-item">
+                            <span class="icon">
+                                {% if feature == 'wifi' %}📶
+                                {% elif feature == 'розетки' %}🔌
+                                {% elif feature == 'туалет' %}🚽
+                                {% elif feature == 'доступность' %}♿
+                                {% elif feature == 'кондиционер' %}❄️
+                                {% elif feature == 'чайкофе' %}☕
+                                {% else %}✓{% endif %}
+                            </span>
+                            <span>{{ feature }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="form-section">
+                    <h3>Координаты</h3>
+                    <div class="coordinates-display">
+                        <p><strong>Широта:</strong> {{ place.latitude|round(6) }}</p>
+                        <p><strong>Долгота:</strong> {{ place.longitude|round(6) }}</p>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <a href="https://yandex.ru/maps/?pt={{ place.longitude }},{{ place.latitude }}&z=17&l=map"
+                       target="_blank" class="btn btn-primary">
+                        📍 Открыть в Яндекс.Картах
+                    </a>
+                    <a href="{{ url_for('add_place') }}" class="btn btn-outline">
+                        ✎ Добавить похожее место
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Карта тишины &copy; 2026</p>
+            <p>API этого места: <code>/api/place/{{ place.id }}</code></p>
+        </footer>
+    </div>
+</body>
+</html>

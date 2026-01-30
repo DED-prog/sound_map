@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить тихое место - Карта тишины</title>
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=7be7c896-98da-47dd-8a77-483dd401da03&lang=ru_RU" type="text/javascript"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>➕ Добавить тихое место</h1>
+            <p class="subtitle">Поделитесь информацией о тихих местах в городе</p>
+            <div class="header-actions">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Вернуться на карту
+                </a>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="notification-info">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> <strong>Важно!</strong> После добавления место будет отправлено на проверку администратору.
+                    После одобрения вы получите 10 очков, а место появится на карте для всех пользователей.
+                </div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                            {% elif category == 'danger' %}<i class="fas fa-exclamation-circle"></i>
+                            {% elif category == 'warning' %}<i class="fas fa-exclamation-triangle"></i>
+                            {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="form-container">
+                <form method="POST" action="{{ url_for('add_place') }}" class="place-form" id="placeForm">
+                    <div class="form-section">
+                        <h2><i class="fas fa-info-circle"></i> Основная информация</h2>
+
+                        <div class="form-group">
+                            <label for="name" class="required">Название места</label>
+                            <input type="text" id="name" name="name" required
+                                   placeholder="Например: Центральная библиотека, Тихий кофе"
+                                   class="form-input">
+                            <div class="form-hint">Придумайте понятное название (обязательно)</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Описание</label>
+                            <textarea id="description" name="description" rows="4"
+                                      placeholder="Опишите место, атмосферу, почему оно тихое..."
+                                      class="form-textarea"></textarea>
+                            <div class="form-hint">Расскажите, что делает это место особенным</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="place_type" class="required">Тип места</label>
+                            <select id="place_type" name="place_type" required class="form-select">
+                                <option value="">-- Выберите тип места --</option>
+                                <option value="библиотека">📚 Библиотека</option>
+                                <option value="кафе">☕ Кафе</option>
+                                <option value="парк">🌳 Парк/Сквер</option>
+                                <option value="коворкинг">💼 Коворкинг</option>
+                                <option value="музей">🎨 Музей/Галерея</option>
+                                <option value="церковь">⛪ Церковь/Храм</option>
+                                <option value="отель">🏨 Отель/Лобби</option>
+                                <option value="магазин">🛒 Магазин</option>
+                                <option value="другое">❓ Другое</option>
+                            </select>
+                            <div class="form-hint">Выберите наиболее подходящую категорию (обязательно)</div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2><i class="fas fa-volume-down"></i> Уровень шума</h2>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="noise_level" value="1" required>
+                                <div class="radio-content">
+                                    <span class="radio-icon">🔇</span>
+                                    <div>
+                                        <strong>Тихий (уровень 1)</strong>
+                                        <small>Можно сосредоточиться, идеально для работы и чтения</small>
+                                    </div>
+                                </div>
+                            </label>
+
+                            <label class="radio-label">
+                                <input type="radio" name="noise_level" value="2">
+                                <div class="radio-content">
+                                    <span class="radio-icon">🔉</span>
+                                    <div>
+                                        <strong>Умеренный (уровень 2)</strong>
+                                        <small>Тихая фоновая музыка или негромкие разговоры</small>
+                                    </div>
+                                </div>
+                            </label>
+
+                            <label class="radio-label">
+                                <input type="radio" name="noise_level" value="3">
+                                <div class="radio-content">
+                                    <span class="radio-icon">🔊</span>
+                                    <div>
+                                        <strong>Шумный (уровень 3)</strong>
+                                        <small>Оживленное место, но есть тихие уголки</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="form-hint" style="margin-top: 1rem;">Выберите уровень шума (обязательно)</div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2><i class="fas fa-star"></i> Особенности</h2>
+                        <div class="checkboxes-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="features" value="wifi">
+                                <span class="checkbox-icon">📶</span>
+                                <div>
+                                    <strong>Wi-Fi</strong>
+                                    <small>Беспроводной интернет</small>
+                                </div>
+                            </label>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="features" value="розетки">
+                                <span class="checkbox-icon">🔌</span>
+                                <div>
+                                    <strong>Розетки</strong>
+                                    <small>Для зарядки устройств</small>
+                                </div>
+                            </label>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="features" value="туалет">
+                                <span class="checkbox-icon">🚽</span>
+                                <div>
+                                    <strong>Туалет</strong>
+                                    <small>Общественный туалет</small>
+                                </div>
+                            </label>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="features" value="доступность">
+                                <span class="checkbox-icon">♿</span>
+                                <div>
+                                    <strong>Доступность</strong>
+                                    <small>Для маломобильных людей</small>
+                                </div>
+                            </label>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="features" value="кондиционер">
+                                <span class="checkbox-icon">❄️</span>
+                                <div>
+                                    <strong>Кондиционер</strong>
+                                    <small>Климат-контроль</small>
+                                </div>
+                            </label>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="features" value="чайкофе">
+                                <span class="checkbox-icon">☕</span>
+                                <div>
+                                    <strong>Чай/Кофе</strong>
+                                    <small>Напитки доступны</small>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="form-hint" style="margin-top: 1rem;">Выберите доступные особенности места</div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2><i class="fas fa-map-marker-alt"></i> Местоположение</h2>
+                        <p class="instruction">Кликните на карте, чтобы установить координаты места</p>
+
+                        <div id="mapPreview" class="map-preview"></div>
+
+                        <div class="coordinates-input">
+                            <div class="form-group">
+                                <label for="latitude" class="required">Широта</label>
+                                <input type="number" step="any" id="latitude" name="latitude"
+                                       required readonly placeholder="Кликните на карте" class="form-input coordinate-input">
+                                <div class="form-hint">Координата будет установлена после клика на карте</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="longitude" class="required">Долгота</label>
+                                <input type="number" step="any" id="longitude" name="longitude"
+                                       required readonly placeholder="Кликните на карте" class="form-input coordinate-input">
+                                <div class="form-hint">Координата будет установлена после клика на карте</div>
+                            </div>
+                        </div>
+
+                        <div class="location-buttons">
+                            <button type="button" onclick="getUserLocation()" class="btn btn-secondary">
+                                <i class="fas fa-location-arrow"></i> Использовать мое местоположение
+                            </button>
+                            <button type="button" onclick="clearCoordinates()" class="btn btn-outline">
+                                <i class="fas fa-times"></i> Очистить координаты
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-large">
+                            <i class="fas fa-paper-plane"></i> Отправить на проверку
+                        </button>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline">
+                            <i class="fas fa-times"></i> Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Карта тишины &copy; 2026 | Спасибо за ваш вклад!</p>
+            <p class="copyright">Ваши места помогают другим найти тихие уголки города</p>
+        </footer>
+    </div>
+
+    <script>
+        let map;
+        let placemark = null;
+        let isMapReady = false;
+
+        ymaps.ready(function() {
+            isMapReady = true;
+            map = new ymaps.Map('mapPreview', {
+                center: [55.751244, 37.618423],
+                zoom: 12,
+                controls: ['zoomControl', 'typeSelector', 'searchControl', 'fullscreenControl']
+            }, {
+                suppressMapOpenBlock: true
+            });
+
+            map.events.add('click', function(e) {
+                const coords = e.get('coords');
+                setCoordinates(coords);
+
+                if (placemark) {
+                    map.geoObjects.remove(placemark);
+                }
+
+                placemark = new ymaps.Placemark(coords, {
+                    balloonContent: 'Выбранное место',
+                    hintContent: 'Тихий объект'
+                }, {
+                    preset: 'islands#blueCircleDotIcon',
+                    iconColor: '#6366f1',
+                    balloonCloseButton: true,
+                    hideIconOnBalloonOpen: false
+                });
+
+                map.geoObjects.add(placemark);
+                map.setCenter(coords, 16);
+
+                showMapNotification('Координаты установлены!', 'success');
+            });
+
+            const searchControl = new ymaps.control.SearchControl({
+                options: {
+                    provider: 'yandex#search',
+                    noPlacemark: true,
+                    boundedBy: map.getBounds(),
+                    size: 'large'
+                }
+            });
+
+            map.controls.add(searchControl);
+
+            searchControl.events.add('resultselect', function(e) {
+                const results = searchControl.getResultsArray();
+                const selected = results[e.get('index')];
+                const coords = selected.geometry.getCoordinates();
+                setCoordinates(coords);
+
+                if (placemark) {
+                    map.geoObjects.remove(placemark);
+                }
+
+                placemark = new ymaps.Placemark(coords, {
+                    balloonContent: selected.properties.get('name'),
+                    hintContent: selected.properties.get('description')
+                }, {
+                    preset: 'islands#blueCircleDotIcon',
+                    iconColor: '#10b981'
+                });
+
+                map.geoObjects.add(placemark);
+                map.setCenter(coords, 16);
+
+                showMapNotification('Место найдено! Проверьте координаты.', 'info');
+            });
+        });
+
+        function setCoordinates(coords) {
+            const latInput = document.getElementById('latitude');
+            const lonInput = document.getElementById('longitude');
+
+            latInput.value = coords[0].toFixed(6);
+            lonInput.value = coords[1].toFixed(6);
+
+            latInput.style.borderColor = '#10b981';
+            lonInput.style.borderColor = '#10b981';
+
+            latInput.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+            lonInput.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+        }
+
+        function clearCoordinates() {
+            const latInput = document.getElementById('latitude');
+            const lonInput = document.getElementById('longitude');
+
+            latInput.value = '';
+            lonInput.value = '';
+
+            latInput.style.borderColor = '';
+            lonInput.style.borderColor = '';
+
+            latInput.style.backgroundColor = '';
+            lonInput.style.backgroundColor = '';
+
+            if (placemark) {
+                map.geoObjects.remove(placemark);
+                placemark = null;
+            }
+
+            map.setCenter([55.751244, 37.618423], 12);
+            showMapNotification('Координаты очищены', 'warning');
+        }
+
+        function getUserLocation() {
+            if (!navigator.geolocation) {
+                showMapNotification('Геолокация не поддерживается вашим браузером', 'error');
+                return;
+            }
+
+            showMapNotification('Определение местоположения...', 'info');
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const coords = [position.coords.latitude, position.coords.longitude];
+                    setCoordinates(coords);
+
+                    if (placemark) {
+                        map.geoObjects.remove(placemark);
+                    }
+
+                    placemark = new ymaps.Placemark(coords, {
+                        balloonContent: 'Ваше текущее местоположение',
+                        hintContent: 'Вы здесь'
+                    }, {
+                        preset: 'islands#blueCircleDotIcon',
+                        iconColor: '#f59e0b'
+                    });
+
+                    map.geoObjects.add(placemark);
+                    map.setCenter(coords, 16);
+
+                    showMapNotification('Местоположение определено!', 'success');
+                },
+                function(error) {
+                    let errorMessage = 'Не удалось определить местоположение';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = 'Доступ к геолокации запрещен. Разрешите доступ в настройках браузера.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = 'Информация о местоположении недоступна.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = 'Время ожидания определения местоположения истекло.';
+                            break;
+                    }
+                    showMapNotification(errorMessage, 'error');
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function showMapNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i> ${message}`;
+
+            document.querySelector('.form-section:last-child').appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        document.getElementById('placeForm').addEventListener('submit', function(e) {
+            const latitude = document.getElementById('latitude').value;
+            const longitude = document.getElementById('longitude').value;
+            const name = document.getElementById('name').value;
+            const placeType = document.getElementById('place_type').value;
+            const noiseLevel = document.querySelector('input[name="noise_level"]:checked');
+
+            let errors = [];
+
+            if (!name.trim()) {
+                errors.push('Укажите название места');
+                document.getElementById('name').style.borderColor = '#ef4444';
+            }
+
+            if (!placeType) {
+                errors.push('Выберите тип места');
+                document.getElementById('place_type').style.borderColor = '#ef4444';
+            }
+
+            if (!noiseLevel) {
+                errors.push('Выберите уровень шума');
+            }
+
+            if (!latitude || !longitude) {
+                errors.push('Укажите местоположение на карте');
+                document.getElementById('latitude').style.borderColor = '#ef4444';
+                document.getElementById('longitude').style.borderColor = '#ef4444';
+            }
+
+            if (errors.length > 0) {
+                e.preventDefault();
+
+                const errorHtml = errors.map(error =>
+                    `<div style="margin: 5px 0; padding: 10px; background: rgba(239, 68, 68, 0.1); border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3);">
+                        <i class="fas fa-exclamation-circle"></i> ${error}
+                    </div>`
+                ).join('');
+
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'alert alert-danger';
+                errorDiv.innerHTML = `<strong><i class="fas fa-exclamation-triangle"></i> Пожалуйста, исправьте следующие ошибки:</strong>${errorHtml}`;
+
+                const formActions = document.querySelector('.form-actions');
+                formActions.parentNode.insertBefore(errorDiv, formActions);
+
+                errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                return false;
+            }
+
+            return true;
+        });
+
+        document.getElementById('name').addEventListener('input', function() {
+            if (this.value.trim()) {
+                this.style.borderColor = '';
+            }
+        });
+
+        document.getElementById('place_type').addEventListener('change', function() {
+            if (this.value) {
+                this.style.borderColor = '';
+            }
+        });
+
+        document.querySelectorAll('input[name="noise_level"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                if (this.checked) {
+                    document.querySelectorAll('.radio-label').forEach(label => {
+                        label.style.borderColor = '';
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

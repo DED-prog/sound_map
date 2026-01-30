@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль - Карта тишины</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>👤 Мой профиль</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    ← Вернуться на карту
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline">
+                    🚪 Выйти
+                </a>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="profile-section">
+                <h2>Информация о пользователе</h2>
+                <div class="profile-card">
+                    <div class="profile-info">
+                        <div class="profile-item">
+                            <span class="profile-label">Имя пользователя:</span>
+                            <span class="profile-value">{{ user.username }}</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="profile-label">Email:</span>
+                            <span class="profile-value">{{ user.email }}</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="profile-label">Дата регистрации:</span>
+                            <span class="profile-value">{{ user.created_at.strftime('%d.%m.%Y') }}</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="profile-label">Очки:</span>
+                            <span class="profile-value score-value">{{ user.score }}</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="profile-label">Одобрено мест:</span>
+                            <span class="profile-value">{{ approved_places }}</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="profile-label">Ожидает проверки:</span>
+                            <span class="profile-value">{{ pending_places }}</span>
+                        </div>
+                        <div class="profile-item">
+                            <span class="profile-label">Роль:</span>
+                            <span class="profile-value">
+                                {% if user.is_admin %}
+                                    <span class="badge badge-success">Администратор</span>
+                                {% else %}
+                                    <span class="badge badge-secondary">Пользователь</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h2>Мои места</h2>
+                {% if places %}
+                    <div class="places-list">
+                        {% for place in places %}
+                            <div class="place-card noise-{{ place.noise_level }}">
+                                <div class="place-header">
+                                    <h3>{{ place.name }}</h3>
+                                    <div class="place-header-right">
+                                        <span class="place-type">{{ place.place_type }}</span>
+                                        {% if place.is_approved %}
+                                            <span class="badge badge-success">Одобрено</span>
+                                        {% else %}
+                                            <span class="badge badge-warning">На проверке</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <p>{{ place.description }}</p>
+                                <div class="rating-section">
+                                    <div class="rating-bar">
+                                        <div class="rating-fill" style="width: {{ place.calculate_rating() }}%"></div>
+                                    </div>
+                                    <div class="rating-stats">
+                                        <span>👍 {{ place.likes }}</span>
+                                        <span>👎 {{ place.dislikes }}</span>
+                                    </div>
+                                </div>
+                                <div class="place-details">
+                                    <div class="place-info">
+                                        <span class="badge noise-{{ place.noise_level }}">
+                                            {{ ['Тихий', 'Умеренный', 'Шумный'][place.noise_level-1] }}
+                                        </span>
+                                        {% if place.features %}
+                                            {% for feature in place.features.split(',') %}
+                                                <span class="badge feature">{{ feature }}</span>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                    <div class="place-actions">
+                                        {% if place.is_approved %}
+                                            <button class="btn-small" onclick="location.href='#'">
+                                                📍 На карте
+                                            </button>
+                                        {% endif %}
+                                        {% if user.is_admin or place.added_by == user.id %}
+                                            <form method="POST" action="{{ url_for('admin_panel') }}/delete_place/{{ place.id }}" style="display: inline;" onsubmit="return confirm('Удалить место {{ place.name }}?')">
+                                                <button type="submit" class="btn-small btn-danger">Удалить</button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <p>Вы еще не добавили ни одного места</p>
+                        <a href="{{ url_for('add_place') }}" class="btn btn-primary">Добавить первое место</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Карта тишины &copy; 2026 | Ваш профиль</p>
+        </footer>
+    </div>
+
+    <style>
+        .profile-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--glass-border);
+            margin-bottom: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .profile-section h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            border-bottom: 2px solid var(--glass-border);
+            padding-bottom: 0.5rem;
+        }
+
+        .profile-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .profile-info {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .profile-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .profile-item:last-child {
+            border-bottom: none;
+        }
+
+        .profile-label {
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        .profile-value {
+            color: white;
+            font-weight: 500;
+        }
+
+        .score-value {
+            color: var(--secondary);
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--secondary);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--accent);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .badge-secondary {
+            background: rgba(148, 163, 184, 0.2);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, var(--danger), #dc2626);
+            color: white;
+            border: none;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(45deg, #dc2626, #b91c1c);
+            transform: translateY(-2px);
+        }
+    </style>
+</body>
+</html>

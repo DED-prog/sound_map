@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель - Карта тишины</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🛡️ Админ-панель</h1>
+            <p class="subtitle">Управление контентом и пользователями</p>
+            <div class="header-actions">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Вернуться на карту
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline">
+                    <i class="fas fa-sign-out-alt"></i> Выйти
+                </a>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="admin-section">
+                <h2><i class="fas fa-users"></i> Управление пользователями</h2>
+                <div class="users-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Имя пользователя</th>
+                                <th>Email</th>
+                                <th>Очки</th>
+                                <th>Роль</th>
+                                <th>Статус</th>
+                                <th>Дата регистрации</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                                <tr>
+                                    <td>{{ user.id }}</td>
+                                    <td>
+                                        <strong>{{ user.username }}</strong>
+                                        {% if user.is_admin %}
+                                            <i class="fas fa-crown" style="color: #f59e0b; margin-left: 5px;"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ user.email }}</td>
+                                    <td class="score-cell">{{ user.score }}</td>
+                                    <td>
+                                        {% if user.is_admin %}
+                                            <span class="badge badge-success">Администратор</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">Пользователь</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.is_banned %}
+                                            <span class="badge badge-danger">Заблокирован</span>
+                                        {% else %}
+                                            <span class="badge badge-success">Активен</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ user.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            {% if not user.is_admin %}
+                                                <form method="POST" action="{{ url_for('toggle_ban', id=user.id) }}" style="display: inline;">
+                                                    <button type="submit" class="btn-small {{ 'btn-success' if user.is_banned else 'btn-warning' }}">
+                                                        {% if user.is_banned %}
+                                                            <i class="fas fa-unlock"></i> Разблокировать
+                                                        {% else %}
+                                                            <i class="fas fa-ban"></i> Заблокировать
+                                                        {% endif %}
+                                                    </button>
+                                                </form>
+                                                <form method="POST" action="{{ url_for('delete_user', id=user.id) }}" style="display: inline;" onsubmit="return confirm('Удалить пользователя {{ user.username }} и все его данные?')">
+                                                    <button type="submit" class="btn-small btn-danger">
+                                                        <i class="fas fa-trash"></i> Удалить
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="text-muted">Действия недоступны</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="admin-section">
+                <h2><i class="fas fa-list"></i> Все места ({{ all_places|length }})</h2>
+                {% if all_places %}
+                    <div class="places-list">
+                        {% for place in all_places %}
+                            <div class="place-card noise-{{ place.noise_level }}">
+                                <div class="place-header">
+                                    <h3>{{ place.name }}</h3>
+                                    <div class="place-header-right">
+                                        <span class="place-type">{{ place.place_type }}</span>
+                                        {% if place.is_approved %}
+                                            <span class="badge badge-success">Одобрено</span>
+                                        {% else %}
+                                            <span class="badge badge-warning">На проверке</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <p>{{ place.description }}</p>
+
+                                <div class="place-meta">
+                                    <div class="author-info">
+                                        <i class="fas fa-user"></i>
+                                        <strong>Автор:</strong>
+                                        {% set author = users|selectattr('id', 'equalto', place.added_by)|first %}
+                                        {% if author %}
+                                            {{ author.username }}
+                                            {% if author.is_banned %}
+                                                <span class="badge badge-danger" style="margin-left: 5px;">Заблокирован</span>
+                                            {% endif %}
+                                            {% if author.is_admin %}
+                                                <i class="fas fa-crown" style="color: #f59e0b; margin-left: 5px;"></i>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Удаленный пользователь</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="place-stats">
+                                        <span><i class="fas fa-calendar"></i> {{ place.created_at.strftime('%d.%m.%Y') }}</span>
+                                        <span><i class="fas fa-thumbs-up"></i> {{ place.likes }}</span>
+                                        <span><i class="fas fa-thumbs-down"></i> {{ place.dislikes }}</span>
+                                        <span><i class="fas fa-flag"></i> {{ place.reported }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="rating-section">
+                                    <div class="rating-bar">
+                                        <div class="rating-fill" style="width: {{ place.calculate_rating() }}%"></div>
+                                    </div>
+                                    <div class="rating-stats">
+                                        <span>Рейтинг: {{ place.calculate_rating() }}%</span>
+                                    </div>
+                                </div>
+
+                                <div class="place-details">
+                                    <div class="place-info">
+                                        <span class="badge noise-{{ place.noise_level }}">
+                                            {{ ['Тихий', 'Умеренный', 'Шумный'][place.noise_level-1] }}
+                                        </span>
+                                        {% if place.features %}
+                                            {% for feature in place.features.split(',') %}
+                                                <span class="badge feature">{{ feature }}</span>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                    <div class="place-actions">
+                                        <form method="POST" action="{{ url_for('toggle_approve', id=place.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn-small {{ 'btn-secondary' if place.is_approved else 'btn-success' }}">
+                                                {% if place.is_approved %}
+                                                    <i class="fas fa-eye-slash"></i> Скрыть
+                                                {% else %}
+                                                    <i class="fas fa-check"></i> Одобрить
+                                                {% endif %}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_place', id=place.id) }}" style="display: inline;" onsubmit="return confirm('Удалить место {{ place.name }}?')">
+                                            <button type="submit" class="btn-small btn-danger">
+                                                <i class="fas fa-trash"></i> Удалить
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <p>Нет добавленных мест</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="admin-section">
+                <h2><i class="fas fa-flag"></i> Жалобы на места ({{ reported_places|length }})</h2>
+                {% if reported_places %}
+                    <div class="places-list">
+                        {% for place in reported_places %}
+                            <div class="place-card">
+                                <div class="place-header">
+                                    <h3>{{ place.name }}</h3>
+                                    <div class="place-header-right">
+                                        <span class="place-type">{{ place.place_type }}</span>
+                                        <span class="badge badge-danger">Жалоб: {{ place.reported }}</span>
+                                    </div>
+                                </div>
+                                <p>{{ place.description }}</p>
+
+                                <div class="place-meta">
+                                    <div class="author-info">
+                                        <i class="fas fa-user"></i>
+                                        <strong>Автор:</strong>
+                                        {% set author = users|selectattr('id', 'equalto', place.added_by)|first %}
+                                        {% if author %}
+                                            {{ author.username }}
+                                            {% if author.is_banned %}
+                                                <span class="badge badge-danger" style="margin-left: 5px;">Заблокирован</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Удаленный пользователь</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="place-details">
+                                    <div class="place-info">
+                                        <span class="badge noise-{{ place.noise_level }}">
+                                            {{ ['Тихий', 'Умеренный', 'Шумный'][place.noise_level-1] }}
+                                        </span>
+                                        {% if place.features %}
+                                            {% for feature in place.features.split(',') %}
+                                                <span class="badge feature">{{ feature }}</span>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                    <div class="place-actions">
+                                        <form method="POST" action="{{ url_for('toggle_approve', id=place.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn-small {{ 'btn-secondary' if place.is_approved else 'btn-primary' }}">
+                                                {% if place.is_approved %}Скрыть{% else %}Одобрить{% endif %}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_place', id=place.id) }}" style="display: inline;" onsubmit="return confirm('Удалить место {{ place.name }}?')">
+                                            <button type="submit" class="btn-small btn-danger">Удалить</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <p>Нет мест с жалобами</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="admin-section">
+                <h2><i class="fas fa-hourglass-half"></i> Места на проверке ({{ pending_places|length }})</h2>
+                {% if pending_places %}
+                    <div class="places-list">
+                        {% for place in pending_places %}
+                            <div class="place-card">
+                                <div class="place-header">
+                                    <h3>{{ place.name }}</h3>
+                                    <div class="place-header-right">
+                                        <span class="place-type">{{ place.place_type }}</span>
+                                        <span class="badge badge-warning">Ожидает проверки</span>
+                                    </div>
+                                </div>
+                                <p>{{ place.description }}</p>
+
+                                <div class="place-meta">
+                                    <div class="author-info">
+                                        <i class="fas fa-user"></i>
+                                        <strong>Автор:</strong>
+                                        {% set author = users|selectattr('id', 'equalto', place.added_by)|first %}
+                                        {% if author %}
+                                            {{ author.username }}
+                                            {% if author.is_banned %}
+                                                <span class="badge badge-danger" style="margin-left: 5px;">Заблокирован</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Удаленный пользователь</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="place-details">
+                                    <div class="place-info">
+                                        <span class="badge noise-{{ place.noise_level }}">
+                                            {{ ['Тихий', 'Умеренный', 'Шумный'][place.noise_level-1] }}
+                                        </span>
+                                        {% if place.features %}
+                                            {% for feature in place.features.split(',') %}
+                                                <span class="badge feature">{{ feature }}</span>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                    <div class="place-actions">
+                                        <form method="POST" action="{{ url_for('toggle_approve', id=place.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn-small btn-success">
+                                                <i class="fas fa-check"></i> Одобрить (+10 очков)
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_place', id=place.id) }}" style="display: inline;" onsubmit="return confirm('Удалить место {{ place.name }}?')">
+                                            <button type="submit" class="btn-small btn-danger">
+                                                <i class="fas fa-trash"></i> Отклонить
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <p>Нет мест на проверке</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="admin-section">
+                <h2><i class="fas fa-chart-line"></i> Места с низким рейтингом (&lt;30%)</h2>
+                {% if low_rated_places %}
+                    <div class="places-list">
+                        {% for place in low_rated_places %}
+                            <div class="place-card">
+                                <div class="place-header">
+                                    <h3>{{ place.name }}</h3>
+                                    <div class="place-header-right">
+                                        <span class="place-type">{{ place.place_type }}</span>
+                                        <div class="rating-badge rating-low">
+                                            {{ place.calculate_rating() }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <p>{{ place.description }}</p>
+
+                                <div class="place-meta">
+                                    <div class="author-info">
+                                        <i class="fas fa-user"></i>
+                                        <strong>Автор:</strong>
+                                        {% set author = users|selectattr('id', 'equalto', place.added_by)|first %}
+                                        {% if author %}
+                                            {{ author.username }}
+                                            {% if author.is_banned %}
+                                                <span class="badge badge-danger" style="margin-left: 5px;">Заблокирован</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Удаленный пользователь</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="rating-section">
+                                    <div class="rating-bar">
+                                        <div class="rating-fill" style="width: {{ place.calculate_rating() }}%"></div>
+                                    </div>
+                                    <div class="rating-stats">
+                                        <span>👍 {{ place.likes }}</span>
+                                        <span>👎 {{ place.dislikes }}</span>
+                                    </div>
+                                </div>
+                                <div class="place-details">
+                                    <div class="place-actions">
+                                        <form method="POST" action="{{ url_for('toggle_approve', id=place.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn-small {{ 'btn-secondary' if place.is_approved else 'btn-primary' }}">
+                                                {% if place.is_approved %}Скрыть{% else %}Одобрить{% endif %}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('delete_place', id=place.id) }}" style="display: inline;" onsubmit="return confirm('Удалить место {{ place.name }}?')">
+                                            <button type="submit" class="btn-small btn-danger">Удалить</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <p>Нет мест с низким рейтингом</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Карта тишины &copy; 2026 | Админ-панель</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const deleteButtons = document.querySelectorAll('form[onsubmit]');
+            deleteButtons.forEach(form => {
+                form.onsubmit = function(e) {
+                    const placeName = this.getAttribute('onsubmit').match(/Удалить место (.+)\?/);
+                    if (placeName) {
+                        return confirm(`Вы уверены, что хотите удалить место "${placeName[1]}"?`);
+                    }
+                    return true;
+                };
+            });
+        });
+    </script>
+</body>
+</html>

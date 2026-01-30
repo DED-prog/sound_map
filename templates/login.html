@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - Карта тишины</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h1 class="auth-title">Вход в систему</h1>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                                {% elif category == 'danger' %}<i class="fas fa-exclamation-circle"></i>
+                                {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" class="auth-form">
+                    <div class="form-group">
+                        <label for="username"><i class="fas fa-user"></i> Имя пользователя</label>
+                        <input type="text" id="username" name="username" required
+                               class="auth-input" placeholder="Введите имя пользователя">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password"><i class="fas fa-lock"></i> Пароль</label>
+                        <input type="password" id="password" name="password" required
+                               class="auth-input" placeholder="Введите пароль">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-auth">
+                        <i class="fas fa-sign-in-alt"></i> Войти
+                    </button>
+                </form>
+
+                <div class="auth-links">
+                    <p>Нет аккаунта? <a href="{{ url_for('register') }}" style="font-weight: 600;"><i class="fas fa-user-plus"></i> Зарегистрироваться</a></p>
+                    <p><a href="{{ url_for('index') }}" style="color: var(--accent);"><i class="fas fa-arrow-left"></i> Вернуться на главную</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

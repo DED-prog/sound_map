@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Условия использования - Карта тишины</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📜 Условия использования</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    ← Вернуться на главную
+                </a>
+                {% if not session.get('user_id') %}
+                <a href="{{ url_for('register') }}" class="btn btn-outline">
+                    📝 Регистрация
+                </a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="terms-section">
+                <div class="terms-card">
+                    <div class="terms-content">
+                        <h2>1. Общие положения</h2>
+                        <p>1.1. Сервис "Карта тишины" предназначен для поиска и добавления тихих мест в городе.</p>
+                        <p>1.2. Используя сервис, вы соглашаетесь с настоящими условиями.</p>
+
+                        <h2>2. Регистрация и аккаунт</h2>
+                        <p>2.1. Для добавления мест требуется регистрация.</p>
+                        <p>2.2. Запрещается создавать несколько аккаунтов.</p>
+                        <p>2.3. Вы несете ответственность за безопасность своего аккаунта.</p>
+
+                        <h2>3. Добавление мест</h2>
+                        <p>3.1. Все места проверяются администратором перед публикацией.</p>
+                        <p>3.2. За одобренное место начисляется 10 очков.</p>
+                        <p>3.3. Запрещается добавлять вымышленные или недостоверные места.</p>
+                        <p>3.4. Координаты должны быть точными.</p>
+
+                        <h2>4. Правила поведения</h2>
+                        <p>4.1. Запрещается использование ненормативной лексики.</p>
+                        <p>4.2. Запрещаются оскорбления других пользователей.</p>
+                        <p>4.3. Запрещается спам и реклама.</p>
+                        <p>4.4. Запрещается распространение ложной информации.</p>
+
+                        <h2>5. Голосование и очки</h2>
+                        <p>5.1. За каждый лайк автор места получает 1 очко.</p>
+                        <p>5.2. Голосование должно быть честным.</p>
+                        <p>5.3. Запрещается накрутка голосов.</p>
+
+                        <h2>6. Модерация</h2>
+                        <p>6.1. Администраторы вправе удалять места и комментарии.</p>
+                        <p>6.2. За нарушения правил аккаунт может быть заблокирован.</p>
+                        <p>6.3. Решения администраторов являются окончательными.</p>
+
+                        <h2>7. Конфиденциальность</h2>
+                        <p>7.1. Мы храним только необходимые данные.</p>
+                        <p>7.2. Email не отображается публично.</p>
+                        <p>7.3. Пароли хранятся в зашифрованном виде.</p>
+
+                        <h2>8. Ответственность</h2>
+                        <p>8.1. Мы не несем ответственности за точность информации о местах.</p>
+                        <p>8.2. Пользователи самостоятельно проверяют информацию.</p>
+                        <p>8.3. Сервис предоставляется "как есть".</p>
+
+                        <h2>9. Изменения условий</h2>
+                        <p>9.1. Условия могут изменяться без предварительного уведомления.</p>
+                        <p>9.2. Продолжая использовать сервис, вы принимаете изменения.</p>
+
+                        <h2>10. Контакты</h2>
+                        <p>10.1. По вопросам работы сервиса: yet0ya@yandex.ru</p>
+                        <p>10.2. Для жалоб и предложений используйте форму в профиле.</p>
+
+                        <div class="terms-agreement">
+                            <p><strong>Дата последнего обновления: 15 января 2026 года</strong></p>
+                            <p>Используя сервис "Карта тишины", вы подтверждаете, что прочитали и согласны с данными условиями.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Карта тишины &copy; 2026 | Условия использования</p>
+        </footer>
+    </div>
+
+    <style>
+        .terms-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .terms-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 2rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .terms-content {
+            color: #e2e8f0;
+            line-height: 1.6;
+        }
+
+        .terms-content h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary);
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+            border-bottom: 2px solid var(--glass-border);
+            padding-bottom: 0.5rem;
+        }
+
+        .terms-content h2:first-child {
+            margin-top: 0;
+        }
+
+        .terms-content p {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+
+        .terms-content ul {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .terms-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .terms-agreement {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid var(--glass-border);
+            text-align: center;
+        }
+
+        .terms-agreement p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 768px) {
+            .terms-card {
+                padding: 1.5rem;
+            }
+
+            .terms-content h2 {
+                font-size: 1.2rem;
+            }
+
+            .terms-content p {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</body>
+</html>
